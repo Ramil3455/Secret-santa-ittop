@@ -747,7 +747,7 @@ async function toggleTelegramAccounts() {
   try {
     const { data, error } = await santaClient
       .from("participants")
-      .select("santa_name, first_name, last_name, telegram_id, telegram_username, budget_min, budget_max, wishlist")
+      .select("santa_name, telegram_id, telegram_username, budget_min, budget_max, wishlist")
       .order("created_at", { ascending: true });
 
     if (error) {
@@ -765,14 +765,24 @@ async function toggleTelegramAccounts() {
       list.forEach((u) => {
         const div = document.createElement("div");
         div.className = "tg-account-row";
-        const username = u.telegram_username ? "@" + escapeHtml(u.telegram_username) : "нет";
-        const tgId = u.telegram_id ? escapeHtml(u.telegram_id) : "нет";
-        const fio = [u.first_name, u.last_name].filter(Boolean).join(" ") || "—";
+
+        const cleanUser = u.telegram_username ? String(u.telegram_username).replace(/^@/, "") : "";
+        const usernameText = cleanUser ? "@" + escapeHtml(cleanUser) : "null";
+
+        let linkHtml = "null";
+        if (cleanUser) {
+          const url = "https://t.me/" + encodeURIComponent(cleanUser);
+          linkHtml = `<a href="${url}" target="_blank" rel="noopener" style="color:#ffe082; text-decoration:none;">${url}</a>`;
+        } else if (u.telegram_id) {
+          const url = "tg://user?id=" + encodeURIComponent(u.telegram_id);
+          linkHtml = `<a href="${url}" target="_blank" rel="noopener" style="color:#ffe082; text-decoration:none;">${url}</a>`;
+        }
 
         div.innerHTML = `
-          <div><strong>${escapeHtml(u.santa_name)}</strong> (${username})</div>
+          <div><strong>${escapeHtml(u.santa_name)}</strong></div>
           <div class="tg-meta">
-            TG ID: ${tgId} | ФИО из ТГ: ${escapeHtml(fio)}<br>
+            username: ${usernameText}<br>
+            link: ${linkHtml}<br>
             Бюджет: ${u.budget_min ?? 500} – ${u.budget_max ?? 1000} ₽<br>
             Пожелание: ${escapeHtml(u.wishlist || "нет")}
           </div>
