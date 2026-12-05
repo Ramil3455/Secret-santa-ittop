@@ -7,7 +7,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css">
 
@@ -21,11 +21,15 @@
         }
 
         #auth-card {
-            display: flex !important;
+            display: flex;
             flex-direction: column !important;
             align-items: center !important;
             justify-content: center !important;
         }
+
+            #auth-card.hidden {
+                display: none !important;
+            }
 
             #auth-card h2,
             #auth-card input,
@@ -89,7 +93,7 @@
 
             <input id="santa-name" type="text" placeholder="Имя для Тайного Санты" readonly>
 
-<textarea id="wishlist" rows="4" placeholder="Что хочешь в подарок?"></textarea>
+            <textarea id="wishlist" rows="4" placeholder="Что хочешь в подарок?"></textarea>
 
             <div class="button-row">
                 <button id="create-profile-btn" class="primary-btn">Создать заявку</button>

@@ -127,7 +127,7 @@ async function loadMyProfile() {
     const [participantRes, wishRes] = await Promise.all([
       santaClient
         .from("participants")
-        .select("id, user_id, santa_name")
+        .select("id, user_id, santa_name, first_name, last_name")
         .eq("user_id", currentUser.id)
         .maybeSingle(),
       santaClient
@@ -149,10 +149,20 @@ async function loadMyProfile() {
     const participant = participantRes.data;
     const wish = wishRes.data;
 
+    const meta = currentUser?.user_metadata || {};
+    const tgFullName =
+      [participant?.first_name, participant?.last_name].filter(Boolean).join(" ").trim() ||
+      participant?.santa_name ||
+      [meta.first_name, meta.last_name].filter(Boolean).join(" ").trim() ||
+      meta.santa_name ||
+      meta.full_name ||
+      meta.name ||
+      "";
+
     if (participant) {
       hasProfile = true;
 
-      santaNameInput.value = participant.santa_name || "";
+      santaNameInput.value = tgFullName;
       wishlistInput.value = wish?.wishlist || "";
 
       createProfileBtn.classList.add("hidden");
@@ -163,7 +173,7 @@ async function loadMyProfile() {
     } else {
       hasProfile = false;
 
-      santaNameInput.value = "";
+      santaNameInput.value = tgFullName;
       wishlistInput.value = "";
 
       createProfileBtn.classList.remove("hidden");
@@ -275,25 +285,6 @@ async function deleteProfile() {
       profileStatus.textContent = "Ошибка удаления заявки: " + participantError.message;
       return;
     }
-
-    hasProfile = false;
-    santaNameInput.value = "";
-    wishlistInput.value = "";
-
-    createProfileBtn.classList.remove("hidden");
-    saveProfileBtn.classList.add("hidden");
-    deleteProfileBtn.classList.add("hidden");
-
-    profileStatus.textContent = "Заявка удалена. Теперь можешь создать новую.";
-
-    await loadParticipants();
-  } catch (error) {
-    console.error(error);
-    profileStatus.textContent = "Ошибка удаления. Проверь интернет.";
-  } finally {
-    deleteProfileBtn.disabled = false;
-  }
-}
 
     hasProfile = false;
     santaNameInput.value = "";
@@ -753,19 +744,42 @@ function drawVisualizer() {
 
   visualizerContext.clearRect(0, 0, width, height);
 
-  const bars = 64;
-  const barWidth = width / bars;
+  const bars = 72;
+  const gap = 4;
+  const barWidth = Math.max(2, (width - gap * bars) / bars);
+  const time = Date.now() / 1000;
+  const center = bars / 2;
+
+  const gradient = visualizerContext.createLinearGradient(0, height, 0, 0);
+  gradient.addColorStop(0, "rgba(150, 225, 255, 0.35)");
+  gradient.addColorStop(0.55, "rgba(225, 245, 255, 0.85)");
+  gradient.addColorStop(1, "rgba(255, 255, 255, 1)");
+
+  visualizerContext.fillStyle = gradient;
+  visualizerContext.shadowColor = "rgba(160, 230, 255, 0.85)";
+  visualizerContext.shadowBlur = 12;
 
   for (let i = 0; i < bars; i++) {
-    const value = Math.abs(Math.sin(Date.now() / 180 + i * 0.35));
-    const barHeight = value * height * 0.8;
+    const dist = Math.abs(i - center) / center;
+    const envelope = Math.pow(1 - dist * 0.65, 1.4);
 
-    const x = i * barWidth;
+    const wave1 = Math.sin(time * 4.2 + dist * 9) * 0.5 + 0.5;
+    const wave2 = Math.sin(time * 7.5 - i * 0.45) * 0.5 + 0.5;
+    const wave3 = Math.cos(time * 2.3 + i * 0.2) * 0.5 + 0.5;
+
+    const value = (wave1 * 0.5 + wave2 * 0.35 + wave3 * 0.15) * envelope;
+    const barHeight = Math.max(4, value * height * 0.88);
+
+    const x = i * (barWidth + gap) + gap / 2;
     const y = height - barHeight;
+    const radius = Math.min(barWidth / 2, 4);
 
-    visualizerContext.fillStyle = "rgba(255, 255, 255, 0.55)";
-    visualizerContext.fillRect(x, y, barWidth - 2, barHeight);
+    visualizerContext.beginPath();
+    visualizerContext.roundRect(x, y, barWidth, barHeight, [radius, radius, 0, 0]);
+    visualizerContext.fill();
   }
+
+  visualizerContext.shadowBlur = 0;
 }
 
 function pauseMusic() {
