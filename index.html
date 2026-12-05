@@ -68,6 +68,16 @@
             <h1>Тайный Санта 🎄</h1>
         </header>
 
+        <!-- Объявление после жеребьёвки -->
+        <section id="draw-announcement-card" class="card announcement-card hidden">
+            <h2>🎅 Жеребьёвка проведена!</h2>
+            <p class="announcement-budget">
+                Согласованная сумма подарка: <strong id="announcement-budget-value">—</strong> ₽
+            </p>
+            <p id="announcement-text" class="announcement-text"></p>
+        </section>
+
+        <!-- Вход -->
         <section id="auth-card" class="card hidden">
             <h2>Создание заявки на тайного санту</h2>
 
@@ -84,6 +94,7 @@
             <p id="auth-status" class="status"></p>
         </section>
 
+        <!-- Профиль -->
         <section id="profile-card" class="card hidden">
             <div class="card-top">
                 <h2>Твоя заявка</h2>
@@ -107,6 +118,32 @@
             <p id="profile-status" class="status"></p>
         </section>
 
+        <!-- Бюджет подарка (новое меню после "Твоя заявка") -->
+        <section id="budget-card" class="card hidden">
+            <h2>Бюджет подарка 💰</h2>
+            <p class="subtitle">Укажи, на какую сумму (от 300 до 2000 ₽) ты готов(а) сделать подарок:</p>
+
+            <div class="budget-row">
+                <div class="budget-control">
+                    <label for="budget-min-input">От (₽)</label>
+                    <input id="budget-min-input" type="number" min="300" max="2000" step="50" value="500">
+                    <input id="budget-min-range" class="budget-slider" type="range" min="300" max="2000" step="50" value="500">
+                </div>
+
+                <div class="budget-control">
+                    <label for="budget-max-input">До (₽)</label>
+                    <input id="budget-max-input" type="number" min="300" max="2000" step="50" value="1000">
+                    <input id="budget-max-range" class="budget-slider" type="range" min="300" max="2000" step="50" value="1000">
+                </div>
+            </div>
+
+            <p class="budget-preview">
+                Твоё среднее: <strong id="budget-avg-preview">750 ₽</strong>
+            </p>
+            <p class="status" id="budget-hint">Сохраняется вместе с заявкой по кнопке «Сохранить» / «Создать заявку».</p>
+        </section>
+
+        <!-- Участники -->
         <section id="participants-card" class="card hidden">
             <h2>Участники</h2>
             <p class="counter">Всего: <span id="participants-count">0</span></p>
@@ -114,6 +151,7 @@
             <ul id="participants"></ul>
         </section>
 
+        <!-- Админка -->
         <section id="admin-card" class="card hidden">
             <h2>Админка</h2>
 
@@ -126,12 +164,20 @@
                 <div class="button-row">
                     <button id="refresh-btn" class="ghost-btn">Обновить</button>
                     <button id="draw-btn" class="primary-btn">Жеребьёвка</button>
-                    <button id="json-btn" class="ghost-btn">JSON</button>
+                    <button id="reset-draw-btn" class="danger-btn">Сбросить жеребьёвку</button>
                     <button id="excel-btn" class="ghost-btn">Excel</button>
+                    <button id="tg-accounts-btn" class="ghost-btn">TG-аккаунты</button>
+                </div>
+
+                <p id="admin-budget-summary" class="status"></p>
+
+                <div id="tg-accounts-block" class="hidden">
+                    <h3>Telegram-аккаунты участников</h3>
+                    <div id="tg-accounts-list"></div>
                 </div>
 
                 <div id="result-block" class="hidden">
-                    <h3>Результат</h3>
+                    <h3>Результат жеребьёвки</h3>
                     <div id="result"></div>
                 </div>
             </div>
@@ -146,6 +192,9 @@
     <canvas id="music-visualizer"></canvas>
 
     <div id="music-player">
+        <!-- Новогодние снежинки на плеере -->
+        <div class="player-snow" aria-hidden="true"></div>
+
         <img id="music-cover" src="" alt="Обложка">
 
         <div class="music-main">
