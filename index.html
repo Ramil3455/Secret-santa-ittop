@@ -1,0 +1,177 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тайный Санта 🎄</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+    <style>
+        #auth-card,
+        #auth-card * {
+            text-align: center !important;
+        }
+
+        #auth-card {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+
+            #auth-card h2,
+            #auth-card input,
+            #auth-card button,
+            #auth-card .bot-note,
+            #auth-card .status {
+                width: 100% !important;
+            }
+
+        .site-header h1 {
+            text-align: center !important;
+            width: 100% !important;
+        }
+
+        #auth-card .bot-note {
+            margin-top: 18px !important;
+        }
+
+        .site-footer {
+            text-align: center !important;
+            width: 100% !important;
+        }
+    </style>
+</head>
+<body>
+
+    <video class="background-video" autoplay muted loop playsinline>
+        <source src="vid.mp4" type="video/mp4">
+    </video>
+
+    <div class="background-overlay"></div>
+
+    <main class="page">
+
+        <header class="site-header">
+            <h1>Тайный Санта 🎄</h1>
+        </header>
+
+        <section id="auth-card" class="card hidden">
+            <h2>Создание заявки на тайного санту</h2>
+
+            <input id="email" type="email" placeholder="Логин из бота">
+            <input id="password" type="password" placeholder="Пароль из бота">
+
+            <button id="login-btn" class="primary-btn">Войти</button>
+
+            <p class="bot-note">
+                Для создания аккаунта перейдите в Telegram бота
+                <a href="https://t.me/ItTopSantaBOT" target="_blank" rel="noopener">@ItTopSantaBOT</a>
+            </p>
+
+            <p id="auth-status" class="status"></p>
+        </section>
+
+        <section id="profile-card" class="card hidden">
+            <div class="card-top">
+                <h2>Твоя заявка</h2>
+
+                <button id="logout-btn" class="ghost-btn logout-btn">Выйти</button>
+            </div>
+
+            <input id="santa-name" type="text" placeholder="Имя для Тайного Санты">
+            <textarea id="wishlist" rows="4" placeholder="Что хочешь в подарок?"></textarea>
+
+            <div class="button-row">
+                <button id="create-profile-btn" class="primary-btn">Создать заявку</button>
+                <button id="save-profile-btn" class="primary-btn hidden">Сохранить</button>
+                <button id="delete-profile-btn" class="danger-btn hidden">Удалить</button>
+            </div>
+
+            <p id="profile-status" class="status"></p>
+        </section>
+
+        <section id="participants-card" class="card hidden">
+            <h2>Участники</h2>
+            <p class="counter">Всего: <span id="participants-count">0</span></p>
+
+            <ul id="participants"></ul>
+        </section>
+
+        <section id="admin-card" class="card hidden">
+            <h2>Админка</h2>
+
+            <div id="admin-login-block">
+                <input id="admin-password" type="password" placeholder="Админ-пароль">
+                <button id="admin-login-btn" class="primary-btn">Войти</button>
+            </div>
+
+            <div id="admin-panel" class="hidden">
+                <div class="button-row">
+                    <button id="refresh-btn" class="ghost-btn">Обновить</button>
+                    <button id="draw-btn" class="primary-btn">Жеребьёвка</button>
+                    <button id="json-btn" class="ghost-btn">JSON</button>
+                    <button id="excel-btn" class="ghost-btn">Excel</button>
+                </div>
+
+                <div id="result-block" class="hidden">
+                    <h3>Результат</h3>
+                    <div id="result"></div>
+                </div>
+            </div>
+        </section>
+
+        <footer class="site-footer">
+            Сделано учениками IT TOP колледжа
+        </footer>
+
+    </main>
+
+    <canvas id="music-visualizer"></canvas>
+
+    <div id="music-player">
+        <img id="music-cover" src="" alt="Обложка">
+
+        <div class="music-main">
+            <a id="spotify-link" class="spotify-btn" href="https://open.spotify.com/playlist/0tDlgnJwMKFc6MPbCVoQ5B?si=21d18d2e076f43d1" target="_blank" rel="noopener">
+                Spotify
+            </a>
+
+            <div class="music-top">
+                <button id="music-prev" class="music-btn">⏮</button>
+                <button id="music-play" class="music-btn main-btn">
+                    <span id="music-play-icon">▶</span>
+                </button>
+                <button id="music-next" class="music-btn">⏭</button>
+
+                <div class="music-info">
+                    <div id="music-title">Загрузка музыки...</div>
+
+                    <div class="music-controls">
+                        <span id="music-current">0:00</span>
+
+                        <div id="music-progress">
+                            <div id="music-progress-fill"></div>
+                        </div>
+
+                        <span id="music-duration">0:00</span>
+                    </div>
+                </div>
+
+                <input id="music-volume" type="range" min="0" max="1" step="0.01" value="0.4">
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

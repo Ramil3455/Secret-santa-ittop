@@ -1,0 +1,730 @@
+﻿:root {
+    --bg-1: #07070d;
+    --bg-2: #17111f;
+    --card: rgba(255, 255, 255, 0.06);
+    --border: rgba(255, 255, 255, 0.13);
+    --text: #f5f5f7;
+    --muted: rgba(245, 245, 247, 0.68);
+    --accent: #e63946;
+    --accent-soft: rgba(230, 57, 70, 0.2);
+    --danger: #b3261e;
+    --font-main: "Nunito", "Inter", Arial, sans-serif;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    font-family: var(--font-main);
+    color: var(--text);
+    background: var(--bg-1);
+    padding: 48px 16px 190px;
+    overflow-x: hidden;
+    letter-spacing: 0.01em;
+    font-weight: 400;
+}
+
+.background-video {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -3;
+    filter: brightness(1.35) saturate(1.15) contrast(1.05);
+}
+
+.background-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background: radial-gradient(circle at 12% 15%, rgba(230, 57, 70, 0.10), transparent 42%), radial-gradient(circle at 88% 18%, rgba(42, 157, 143, 0.08), transparent 45%), linear-gradient(180deg, rgba(7, 7, 13, 0.08), rgba(7, 7, 13, 0.22));
+}
+
+.snow {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    background-image: radial-gradient(2px 2px at 20px 30px, #ffffff88 99%, transparent), radial-gradient(2px 2px at 90px 120px, #ffffff66 99%, transparent), radial-gradient(1.5px 1.5px at 160px 60px, #ffffff55 99%, transparent);
+    background-size: 220px 220px;
+    animation: snowfall 18s linear infinite;
+    opacity: 0.45;
+}
+
+@keyframes snowfall {
+    from {
+        background-position: 0 0;
+    }
+
+    to {
+        background-position: 0 220px;
+    }
+}
+
+.page {
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+}
+
+h1,
+h2,
+h3 {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+h1 {
+    font-size: 46px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.75);
+}
+
+h2 {
+    font-size: 20px;
+    margin-bottom: 14px;
+}
+
+h3 {
+    margin: 18px 0 12px;
+}
+
+.subtitle,
+.counter {
+    color: rgba(255, 255, 255, 0.82);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+    margin-bottom: 14px;
+}
+
+.card {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: 22px;
+    padding: 26px;
+    margin-bottom: 20px;
+    box-shadow: 0 16px 42px rgba(0, 0, 0, 0.18);
+    animation: card-in 0.45s ease both;
+    will-change: transform, opacity;
+}
+
+@keyframes card-in {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+input,
+textarea {
+    width: 100%;
+    padding: 13px 15px;
+    border-radius: 13px;
+    border: 1px solid var(--border);
+    background: rgba(0, 0, 0, 0.32);
+    color: var(--text);
+    font-size: 15px;
+    font-family: var(--font-main);
+    outline: none;
+    margin-bottom: 14px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+textarea {
+    resize: vertical;
+    min-height: 110px;
+}
+
+    input::placeholder,
+    textarea::placeholder {
+        color: rgba(245, 245, 247, 0.35);
+    }
+
+    input:focus,
+    textarea:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+button {
+    padding: 12px 18px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    font-family: var(--font-main);
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+    button:hover {
+        transform: translateY(-2px);
+        background: rgba(255, 255, 255, 0.17);
+    }
+
+    button:active {
+        transform: translateY(0);
+    }
+
+.primary-btn {
+    background: var(--accent);
+    border-color: transparent;
+    box-shadow: 0 10px 28px rgba(230, 57, 70, 0.35);
+}
+
+    .primary-btn:hover {
+        background: #ff4757;
+    }
+
+.danger-btn {
+    background: rgba(179, 38, 30, 0.75);
+    border-color: transparent;
+}
+
+.ghost-btn {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text);
+}
+
+.button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.status {
+    margin-top: 10px;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.82);
+    min-height: 18px;
+}
+
+.hidden {
+    display: none !important;
+}
+
+#participants {
+    list-style: none;
+    display: grid;
+    gap: 8px;
+    max-height: 320px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+    #participants li {
+        padding: 12px 15px;
+        border-radius: 13px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        animation: row-in 0.3s ease both;
+    }
+
+@keyframes row-in {
+    from {
+        opacity: 0;
+        transform: translateX(-12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.name {
+    font-weight: 600;
+}
+
+.wish {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+#admin-card {
+    border-color: rgba(230, 57, 70, 0.55);
+    background: rgba(255, 235, 235, 0.18);
+}
+
+#result {
+    display: grid;
+    gap: 10px;
+}
+
+.result-row {
+    padding: 14px;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    animation: row-in 0.3s ease both;
+}
+
+    .result-row strong {
+        color: #ffd166;
+    }
+
+#music-player {
+    position: fixed;
+    left: 50%;
+    bottom: 90px;
+    transform: translateX(-50%);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: min(760px, calc(100% - 20px));
+    padding: 10px 14px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    background: linear-gradient(135deg, rgba(214, 240, 255, 0.82), rgba(190, 225, 250, 0.72));
+    box-shadow: 0 14px 40px rgba(31, 71, 106, 0.2);
+    will-change: transform;
+}
+
+#music-cover {
+    width: 54px;
+    height: 54px;
+    flex: 0 0 auto;
+    border-radius: 10px;
+    object-fit: cover;
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    box-shadow: 0 6px 18px rgba(31, 71, 106, 0.18);
+}
+
+.music-cover-empty {
+    background: linear-gradient(135deg, #d8f0ff, #b9e2fb);
+}
+
+.music-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.music-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.music-btn {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #17324a;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.15s ease, transform 0.12s ease;
+}
+
+    .music-btn:hover {
+        background: rgba(255, 255, 255, 0.5);
+        transform: translateY(-1px);
+    }
+
+.main-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #17324a;
+    color: #eaf7ff;
+    font-size: 14px;
+}
+
+    .main-btn:hover {
+        background: #1f4d6b;
+        transform: scale(1.05);
+    }
+
+.music-info {
+    flex: 1;
+    min-width: 0;
+}
+
+#music-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #17324a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 6px;
+}
+
+.music-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#music-current,
+#music-duration {
+    flex: 0 0 auto;
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(23, 50, 74, 0.65);
+    min-width: 32px;
+    text-align: center;
+}
+
+#music-progress {
+    flex: 1;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(23, 50, 74, 0.16);
+    cursor: pointer;
+}
+
+#music-progress-fill {
+    width: 0%;
+    height: 100%;
+    border-radius: inherit;
+    background: #1f6f8b;
+}
+
+#music-volume {
+    width: 78px;
+    height: 16px;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    outline: none;
+    cursor: pointer;
+    accent-color: #17324a;
+}
+
+    #music-volume::-webkit-slider-runnable-track {
+        height: 3px;
+        border-radius: 999px;
+        background: rgba(23, 50, 74, 0.18);
+    }
+
+    #music-volume::-webkit-slider-thumb {
+        appearance: none;
+        -webkit-appearance: none;
+        width: 10px;
+        height: 10px;
+        margin-top: -3.5px;
+        border-radius: 50%;
+        background: #17324a;
+        border: none;
+        box-shadow: 0 1px 5px rgba(23, 50, 74, 0.25);
+    }
+
+    #music-volume::-moz-range-track {
+        height: 3px;
+        border-radius: 999px;
+        background: rgba(23, 50, 74, 0.18);
+    }
+
+    #music-volume::-moz-range-thumb {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #17324a;
+        border: none;
+    }
+
+/* Визуализатор */
+#music-visualizer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 12.5vh;
+    max-height: 12.5vh;
+    z-index: 90;
+    pointer-events: none;
+    opacity: 0.75;
+}
+
+/* Spotify кнопка */
+.spotify-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(30, 215, 96, 0.9);
+    color: #062e17;
+    font-weight: 600;
+    font-size: 13px;
+    text-decoration: none;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    transition: transform 0.15s ease, background 0.2s ease;
+}
+
+    .spotify-btn:hover {
+        transform: translateY(-2px);
+        background: rgba(30, 215, 96, 1);
+    }
+
+@media (max-width: 760px) {
+    body {
+        padding: 24px 12px 190px;
+    }
+
+    h1 {
+        font-size: 32px;
+        line-height: 1.15;
+    }
+
+    .card {
+        padding: 18px 16px;
+        border-radius: 18px;
+    }
+
+    .button-row {
+        flex-direction: column;
+    }
+
+    button {
+        width: 100%;
+        padding: 13px 16px;
+    }
+
+    #participants {
+        max-height: 260px;
+    }
+
+    #music-player {
+        bottom: 80px;
+        width: calc(100% - 16px);
+        padding: 10px 12px;
+        border-radius: 14px;
+    }
+
+    #music-cover {
+        width: 46px;
+        height: 46px;
+        border-radius: 9px;
+    }
+
+    .music-top {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    #music-volume {
+        width: 54px;
+    }
+
+    .site-header {
+        text-align: center;
+    }
+
+        .site-header h1 {
+            font-size: 30px;
+            margin-bottom: 6px;
+        }
+
+    .card {
+        margin-bottom: 16px;
+    }
+
+    #music-player {
+        bottom: 16px;
+        padding: 8px 10px;
+        gap: 8px;
+    }
+
+    .music-top {
+        gap: 6px;
+    }
+
+    .music-btn {
+        width: 30px;
+        height: 30px;
+        font-size: 12px;
+    }
+
+    .main-btn {
+        width: 34px;
+        height: 34px;
+        font-size: 13px;
+    }
+
+    #music-title {
+        font-size: 13px;
+    }
+
+    #music-volume {
+        width: 46px;
+    }
+
+    .spotify-btn {
+        padding: 6px 9px;
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 420px) {
+    body {
+        padding: 18px 10px 150px;
+    }
+
+    h1 {
+        font-size: 25px;
+    }
+
+    .card {
+        padding: 14px 12px;
+    }
+
+    #music-player {
+        bottom: 12px;
+        padding: 7px 8px;
+        gap: 6px;
+    }
+
+    #music-cover {
+        width: 36px;
+        height: 36px;
+    }
+
+    .music-btn {
+        width: 27px;
+        height: 27px;
+        font-size: 11px;
+    }
+
+    .main-btn {
+        width: 31px;
+        height: 31px;
+        font-size: 12px;
+    }
+
+    #music-title {
+        font-size: 12px;
+    }
+
+    #music-volume {
+        width: 38px;
+    }
+
+    .spotify-btn {
+        padding: 5px 7px;
+        font-size: 10px;
+    }
+}
+
+/* Мягкая типографика */
+body {
+    font-family: "Nunito", "Inter", Arial, sans-serif !important;
+    font-weight: 300 !important;
+    letter-spacing: 0.02em !important;
+    line-height: 1.55 !important;
+    color: rgba(245, 245, 247, 0.92) !important;
+}
+
+h1,
+h2,
+h3 {
+    font-family: "Nunito", "Inter", Arial, sans-serif !important;
+    font-weight: 300 !important;
+    letter-spacing: 0.01em !important;
+    line-height: 1.25 !important;
+}
+
+h1 {
+    font-size: 40px !important;
+    color: rgba(255, 255, 255, 0.96) !important;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45) !important;
+}
+
+h2 {
+    font-size: 19px !important;
+    color: rgba(255, 255, 255, 0.94) !important;
+}
+
+h3 {
+    font-size: 17px !important;
+    color: rgba(255, 255, 255, 0.92) !important;
+}
+
+p,
+li,
+input,
+textarea,
+button,
+.status,
+.bot-note,
+.counter,
+.wish,
+.name,
+.result-row {
+    font-family: "Nunito", "Inter", Arial, sans-serif !important;
+    font-weight: 300 !important;
+    letter-spacing: 0.02em !important;
+}
+
+input,
+textarea {
+    font-size: 15px !important;
+    color: rgba(245, 245, 247, 0.95) !important;
+}
+
+    input::placeholder,
+    textarea::placeholder {
+        color: rgba(245, 245, 245, 0.45) !important;
+        font-weight: 300 !important;
+    }
+
+button {
+    font-weight: 400 !important;
+    letter-spacing: 0.03em !important;
+}
+
+.primary-btn {
+    font-weight: 500 !important;
+}
+
+.status,
+.bot-note,
+.counter,
+.wish {
+    color: rgba(245, 245, 247, 0.72) !important;
+}
+
+.name {
+    font-weight: 400 !important;
+    color: rgba(255, 255, 255, 0.95) !important;
+}
+
+.result-row strong {
+    color: rgba(255, 209, 102, 0.9) !important;
+    font-weight: 500 !important;
+}
+
+#music-title {
+    font-weight: 400 !important;
+    color: rgba(23, 50, 74, 0.9) !important;
+}
+
+#music-current,
+#music-duration {
+    font-weight: 400 !important;
+    color: rgba(23, 50, 74, 0.6) !important;
+}
