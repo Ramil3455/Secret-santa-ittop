@@ -135,10 +135,17 @@ async function loadMyProfile() {
       return;
     }
 
+    const savedNameKey = "santa_name_" + currentUser.id;
+
     if (data) {
       hasProfile = true;
 
-      santaNameInput.value = data.santa_name || "";
+      const name = data.santa_name || "";
+      if (name) {
+        localStorage.setItem(savedNameKey, name);
+      }
+
+      santaNameInput.value = name;
       wishlistInput.value = data.wishlist || "";
 
       createProfileBtn.classList.add("hidden");
@@ -149,7 +156,8 @@ async function loadMyProfile() {
     } else {
       hasProfile = false;
 
-      santaNameInput.value = "";
+      const cachedName = localStorage.getItem(savedNameKey) || "";
+      santaNameInput.value = cachedName;
       wishlistInput.value = "";
 
       createProfileBtn.classList.remove("hidden");
@@ -210,6 +218,7 @@ async function saveProfile() {
       profileStatus.textContent = "Заявка создана 🎄";
     }
 
+    localStorage.setItem("santa_name_" + currentUser.id, santaName);
     hasProfile = true;
 
     createProfileBtn.classList.add("hidden");
@@ -248,7 +257,6 @@ async function deleteProfile() {
     }
 
     hasProfile = false;
-    santaNameInput.value = "";
     wishlistInput.value = "";
 
     createProfileBtn.classList.remove("hidden");
