@@ -124,46 +124,22 @@ async function signIn() {
 
 async function loadMyProfile() {
   try {
-    const [participantRes, wishRes] = await Promise.all([
-      santaClient
-        .from("participants")
-        .select("id, user_id, santa_name, first_name, last_name")
-        .eq("user_id", currentUser.id)
-        .maybeSingle(),
-      santaClient
-        .from("wishes")
-        .select("wishlist")
-        .eq("user_id", currentUser.id)
-        .maybeSingle()
-    ]);
+    const { data, error } = await santaClient
+      .from("participants")
+      .select("*")
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
 
-    if (participantRes.error) {
-      console.error(participantRes.error);
+    if (error) {
+      console.error(error);
       return;
     }
 
-    if (wishRes.error) {
-      console.error(wishRes.error);
-    }
-
-    const participant = participantRes.data;
-    const wish = wishRes.data;
-
-    const meta = currentUser?.user_metadata || {};
-    const tgFullName =
-      [participant?.first_name, participant?.last_name].filter(Boolean).join(" ").trim() ||
-      participant?.santa_name ||
-      [meta.first_name, meta.last_name].filter(Boolean).join(" ").trim() ||
-      meta.santa_name ||
-      meta.full_name ||
-      meta.name ||
-      "";
-
-    if (participant) {
+    if (data) {
       hasProfile = true;
 
-      santaNameInput.value = tgFullName;
-      wishlistInput.value = wish?.wishlist || "";
+      santaNameInput.value = data.santa_name || "";
+      wishlistInput.value = data.wishlist || "";
 
       createProfileBtn.classList.add("hidden");
       saveProfileBtn.classList.remove("hidden");
@@ -173,7 +149,7 @@ async function loadMyProfile() {
     } else {
       hasProfile = false;
 
-      santaNameInput.value = tgFullName;
+      santaNameInput.value = "";
       wishlistInput.value = "";
 
       createProfileBtn.classList.remove("hidden");
@@ -197,45 +173,42 @@ async function saveProfile() {
   }
 
   saveProfileBtn.disabled = true;
-  createProfileBtn.disabled = true;
   profileStatus.textContent = "Сохраняем...";
 
   try {
-    if (!hasProfile) {
-      const { error: participantError } = await santaClient
+    if (hasProfile) {
+      const { error } = await santaClient
+        .from("participants")
+        .update({
+          santa_name: santaName,
+          wishlist: wishlist
+        })
+        .eq("user_id", currentUser.id);
+
+      if (error) {
+        console.error(error);
+        profileStatus.textContent = "Ошибка сохранения: " + error.message;
+        return;
+      }
+
+      profileStatus.textContent = "Изменения сохранены 🎄";
+    } else {
+      const { error } = await santaClient
         .from("participants")
         .insert({
           user_id: currentUser.id,
-          santa_name: santaName
+          santa_name: santaName,
+          wishlist: wishlist
         });
 
-      if (participantError) {
-        console.error(participantError);
-        profileStatus.textContent = "Ошибка создания заявки: " + participantError.message;
+      if (error) {
+        console.error(error);
+        profileStatus.textContent = "Ошибка создания заявки: " + error.message;
         return;
       }
+
+      profileStatus.textContent = "Заявка создана 🎄";
     }
-
-    const { error: wishError } = await santaClient
-      .from("wishes")
-      .upsert(
-        {
-          user_id: currentUser.id,
-          wishlist: wishlist,
-          updated_at: new Date().toISOString()
-        },
-        { onConflict: "user_id" }
-      );
-
-    if (wishError) {
-      console.error(wishError);
-      profileStatus.textContent = "Ошибка сохранения пожелания: " + wishError.message;
-      return;
-    }
-
-    profileStatus.textContent = hasProfile
-      ? "Изменения сохранены 🎄"
-      : "Заявка создана 🎄";
 
     hasProfile = true;
 
@@ -249,7 +222,6 @@ async function saveProfile() {
     profileStatus.textContent = "Ошибка сохранения. Проверь интернет.";
   } finally {
     saveProfileBtn.disabled = false;
-    createProfileBtn.disabled = false;
   }
 }
 
@@ -264,25 +236,14 @@ async function deleteProfile() {
   profileStatus.textContent = "Удаляем заявку...";
 
   try {
-    const { error: wishError } = await santaClient
-      .from("wishes")
-      .delete()
-      .eq("user_id", currentUser.id);
-
-    if (wishError) {
-      console.error(wishError);
-      profileStatus.textContent = "Ошибка удаления пожелания: " + wishError.message;
-      return;
-    }
-
-    const { error: participantError } = await santaClient
+    const { error } = await santaClient
       .from("participants")
       .delete()
       .eq("user_id", currentUser.id);
 
-    if (participantError) {
-      console.error(participantError);
-      profileStatus.textContent = "Ошибка удаления заявки: " + participantError.message;
+    if (error) {
+      console.error(error);
+      profileStatus.textContent = "Ошибка удаления: " + error.message;
       return;
     }
 
@@ -744,42 +705,19 @@ function drawVisualizer() {
 
   visualizerContext.clearRect(0, 0, width, height);
 
-  const bars = 72;
-  const gap = 4;
-  const barWidth = Math.max(2, (width - gap * bars) / bars);
-  const time = Date.now() / 1000;
-  const center = bars / 2;
-
-  const gradient = visualizerContext.createLinearGradient(0, height, 0, 0);
-  gradient.addColorStop(0, "rgba(150, 225, 255, 0.35)");
-  gradient.addColorStop(0.55, "rgba(225, 245, 255, 0.85)");
-  gradient.addColorStop(1, "rgba(255, 255, 255, 1)");
-
-  visualizerContext.fillStyle = gradient;
-  visualizerContext.shadowColor = "rgba(160, 230, 255, 0.85)";
-  visualizerContext.shadowBlur = 12;
+  const bars = 64;
+  const barWidth = width / bars;
 
   for (let i = 0; i < bars; i++) {
-    const dist = Math.abs(i - center) / center;
-    const envelope = Math.pow(1 - dist * 0.65, 1.4);
+    const value = Math.abs(Math.sin(Date.now() / 180 + i * 0.35));
+    const barHeight = value * height * 0.8;
 
-    const wave1 = Math.sin(time * 4.2 + dist * 9) * 0.5 + 0.5;
-    const wave2 = Math.sin(time * 7.5 - i * 0.45) * 0.5 + 0.5;
-    const wave3 = Math.cos(time * 2.3 + i * 0.2) * 0.5 + 0.5;
-
-    const value = (wave1 * 0.5 + wave2 * 0.35 + wave3 * 0.15) * envelope;
-    const barHeight = Math.max(4, value * height * 0.88);
-
-    const x = i * (barWidth + gap) + gap / 2;
+    const x = i * barWidth;
     const y = height - barHeight;
-    const radius = Math.min(barWidth / 2, 4);
 
-    visualizerContext.beginPath();
-    visualizerContext.roundRect(x, y, barWidth, barHeight, [radius, radius, 0, 0]);
-    visualizerContext.fill();
+    visualizerContext.fillStyle = "rgba(255, 255, 255, 0.55)";
+    visualizerContext.fillRect(x, y, barWidth - 2, barHeight);
   }
-
-  visualizerContext.shadowBlur = 0;
 }
 
 function pauseMusic() {
