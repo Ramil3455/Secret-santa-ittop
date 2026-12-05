@@ -124,22 +124,36 @@ async function signIn() {
 
 async function loadMyProfile() {
   try {
-    const { data, error } = await santaClient
-      .from("participants")
-      .select("*")
-      .eq("user_id", currentUser.id)
-      .maybeSingle();
+    const [participantRes, wishRes] = await Promise.all([
+      santaClient
+        .from("participants")
+        .select("id, user_id, santa_name")
+        .eq("user_id", currentUser.id)
+        .maybeSingle(),
+      santaClient
+        .from("wishes")
+        .select("wishlist")
+        .eq("user_id", currentUser.id)
+        .maybeSingle()
+    ]);
 
-    if (error) {
-      console.error(error);
+    if (participantRes.error) {
+      console.error(participantRes.error);
       return;
     }
 
-    if (data) {
+    if (wishRes.error) {
+      console.error(wishRes.error);
+    }
+
+    const participant = participantRes.data;
+    const wish = wishRes.data;
+
+    if (participant) {
       hasProfile = true;
 
-      santaNameInput.value = data.santa_name || "";
-      wishlistInput.value = data.wishlist || "";
+      santaNameInput.value = participant.santa_name || "";
+      wishlistInput.value = wish?.wishlist || "";
 
       createProfileBtn.classList.add("hidden");
       saveProfileBtn.classList.remove("hidden");
@@ -173,42 +187,45 @@ async function saveProfile() {
   }
 
   saveProfileBtn.disabled = true;
+  createProfileBtn.disabled = true;
   profileStatus.textContent = "Сохраняем...";
 
   try {
-    if (hasProfile) {
-      const { error } = await santaClient
-        .from("participants")
-        .update({
-          santa_name: santaName,
-          wishlist: wishlist
-        })
-        .eq("user_id", currentUser.id);
-
-      if (error) {
-        console.error(error);
-        profileStatus.textContent = "Ошибка сохранения: " + error.message;
-        return;
-      }
-
-      profileStatus.textContent = "Изменения сохранены 🎄";
-    } else {
-      const { error } = await santaClient
+    if (!hasProfile) {
+      const { error: participantError } = await santaClient
         .from("participants")
         .insert({
           user_id: currentUser.id,
-          santa_name: santaName,
-          wishlist: wishlist
+          santa_name: santaName
         });
 
-      if (error) {
-        console.error(error);
-        profileStatus.textContent = "Ошибка создания заявки: " + error.message;
+      if (participantError) {
+        console.error(participantError);
+        profileStatus.textContent = "Ошибка создания заявки: " + participantError.message;
         return;
       }
-
-      profileStatus.textContent = "Заявка создана 🎄";
     }
+
+    const { error: wishError } = await santaClient
+      .from("wishes")
+      .upsert(
+        {
+          user_id: currentUser.id,
+          wishlist: wishlist,
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: "user_id" }
+      );
+
+    if (wishError) {
+      console.error(wishError);
+      profileStatus.textContent = "Ошибка сохранения пожелания: " + wishError.message;
+      return;
+    }
+
+    profileStatus.textContent = hasProfile
+      ? "Изменения сохранены 🎄"
+      : "Заявка создана 🎄";
 
     hasProfile = true;
 
@@ -222,6 +239,7 @@ async function saveProfile() {
     profileStatus.textContent = "Ошибка сохранения. Проверь интернет.";
   } finally {
     saveProfileBtn.disabled = false;
+    createProfileBtn.disabled = false;
   }
 }
 
@@ -236,16 +254,46 @@ async function deleteProfile() {
   profileStatus.textContent = "Удаляем заявку...";
 
   try {
-    const { error } = await santaClient
+    const { error: wishError } = await santaClient
+      .from("wishes")
+      .delete()
+      .eq("user_id", currentUser.id);
+
+    if (wishError) {
+      console.error(wishError);
+      profileStatus.textContent = "Ошибка удаления пожелания: " + wishError.message;
+      return;
+    }
+
+    const { error: participantError } = await santaClient
       .from("participants")
       .delete()
       .eq("user_id", currentUser.id);
 
-    if (error) {
-      console.error(error);
-      profileStatus.textContent = "Ошибка удаления: " + error.message;
+    if (participantError) {
+      console.error(participantError);
+      profileStatus.textContent = "Ошибка удаления заявки: " + participantError.message;
       return;
     }
+
+    hasProfile = false;
+    santaNameInput.value = "";
+    wishlistInput.value = "";
+
+    createProfileBtn.classList.remove("hidden");
+    saveProfileBtn.classList.add("hidden");
+    deleteProfileBtn.classList.add("hidden");
+
+    profileStatus.textContent = "Заявка удалена. Теперь можешь создать новую.";
+
+    await loadParticipants();
+  } catch (error) {
+    console.error(error);
+    profileStatus.textContent = "Ошибка удаления. Проверь интернет.";
+  } finally {
+    deleteProfileBtn.disabled = false;
+  }
+}
 
     hasProfile = false;
     santaNameInput.value = "";
