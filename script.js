@@ -122,44 +122,76 @@ async function signIn() {
   }
 }
 
-async function loadMyProfile() {
+async function saveProfile() {
+  const santaName = santaNameInput.value.trim();
+  const wishlist = wishlistInput.value.trim();
+
+  if (!santaName) {
+    profileStatus.textContent = "Имя не заполнено. Зайди в Telegram-бота.";
+    return;
+  }
+
+  saveProfileBtn.disabled = true;
+  profileStatus.textContent = "Сохраняем...";
+
   try {
-    const { data, error } = await santaClient
-      .from("participants")
-      .select("*")
-      .eq("user_id", currentUser.id)
-      .maybeSingle();
+    if (hasProfile) {
+      const { error: wishError } = await santaClient
+        .from("wishes")
+        .upsert({
+          user_id: currentUser.id,
+          wishlist: wishlist
+        });
 
-    if (error) {
-      console.error(error);
-      return;
-    }
+      if (wishError) {
+        console.error(wishError);
+        profileStatus.textContent = "Ошибка сохранения: " + wishError.message;
+        return;
+      }
 
-    if (data) {
-      hasProfile = true;
-
-      santaNameInput.value = data.santa_name || "";
-      wishlistInput.value = data.wishlist || "";
-
-      createProfileBtn.classList.add("hidden");
-      saveProfileBtn.classList.remove("hidden");
-      deleteProfileBtn.classList.remove("hidden");
-
-      profileStatus.textContent = "Твоя заявка создана. Можешь изменить или удалить её.";
+      profileStatus.textContent = "Пожелание сохранено 🎄";
     } else {
-      hasProfile = false;
+      const { error } = await santaClient
+        .from("participants")
+        .insert({
+          user_id: currentUser.id,
+          santa_name: santaName
+        });
 
-      santaNameInput.value = "";
-      wishlistInput.value = "";
+      if (error) {
+        console.error(error);
+        profileStatus.textContent = "Ошибка создания заявки: " + error.message;
+        return;
+      }
 
-      createProfileBtn.classList.remove("hidden");
-      saveProfileBtn.classList.add("hidden");
-      deleteProfileBtn.classList.add("hidden");
+      const { error: wishError } = await santaClient
+        .from("wishes")
+        .insert({
+          user_id: currentUser.id,
+          wishlist: wishlist
+        });
 
-      profileStatus.textContent = "У тебя пока нет заявки. Создай одну.";
+      if (wishError) {
+        console.error(wishError);
+        profileStatus.textContent = "Ошибка сохранения пожелания: " + wishError.message;
+        return;
+      }
+
+      profileStatus.textContent = "Заявка создана 🎄";
     }
+
+    hasProfile = true;
+
+    createProfileBtn.classList.add("hidden");
+    saveProfileBtn.classList.remove("hidden");
+    deleteProfileBtn.classList.remove("hidden");
+
+    await loadParticipants();
   } catch (error) {
     console.error(error);
+    profileStatus.textContent = "Ошибка сохранения. Проверь интернет.";
+  } finally {
+    saveProfileBtn.disabled = false;
   }
 }
 
@@ -236,6 +268,17 @@ async function deleteProfile() {
   profileStatus.textContent = "Удаляем заявку...";
 
   try {
+    const { error: wishError } = await santaClient
+      .from("wishes")
+      .delete()
+      .eq("user_id", currentUser.id);
+
+    if (wishError) {
+      console.error(wishError);
+      profileStatus.textContent = "Ошибка удаления пожелания: " + wishError.message;
+      return;
+    }
+
     const { error } = await santaClient
       .from("participants")
       .delete()
@@ -285,28 +328,48 @@ async function loadParticipants() {
   }
 }
 
-function renderParticipants() {
-  participantsList.innerHTML = "";
-  participantsCount.textContent = participants.length;
+async function loadParticipants() {
+  try {
+    const { data, error } = await santaClient
+      .from("participants")
+      .select("id, user_id, santa_name, created_at")
+      .order("created_at", { ascending: true });
 
-  if (participants.length === 0) {
-    participantsList.innerHTML = `
-      <li><span class="wish">Пока никого нет. Будь первым 🎅</span></li>
-    `;
-    return;
+    if (error) {
+      console.error(error);
+      return;
+    }
+
+    const baseParticipants = data || [];
+
+    const { data: myWish, error: wishError } = await santaClient
+      .from("wishes")
+      .select("wishlist")
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
+
+    if (wishError) {
+      console.error(wishError);
+    }
+
+    participants = baseParticipants.map(function (user) {
+      if (user.user_id === currentUser.id) {
+        return {
+          ...user,
+          wishlist: myWish?.wishlist || ""
+        };
+      }
+
+      return {
+        ...user,
+        wishlist: ""
+      };
+    });
+
+    renderParticipants();
+  } catch (error) {
+    console.error(error);
   }
-
-  participants.forEach(function (user) {
-    const li = document.createElement("li");
-
-    li.innerHTML = `
-      <div>
-        <div class="name">${escapeHtml(user.santa_name)}</div>
-      </div>
-    `;
-
-    participantsList.appendChild(li);
-  });
 }
 
 function escapeHtml(value) {
@@ -375,9 +438,9 @@ async function draw() {
 
   try {
     const { data, error } = await santaClient
-      .from("participants")
-      .select("id, user_id, santa_name, wishlist")
-      .order("created_at", { ascending: true });
+      .rpc("get_all_wishes", {
+        admin_password: ADMIN_PASSWORD
+      });
 
     if (error) {
       console.error(error);
@@ -421,6 +484,15 @@ async function draw() {
       break;
     }
   }
+
+  if (!assignments) {
+    alert("Не удалось провести жеребьёвку.");
+    return;
+  }
+
+  currentAssignments = assignments;
+  renderResult();
+}
 
   if (!assignments) {
     alert("Не удалось провести жеребьёвку.");
