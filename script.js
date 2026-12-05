@@ -18,6 +18,7 @@ const participantsCard = document.getElementById("participants-card");
 const adminCard = document.getElementById("admin-card");
 
 const santaNameInput = document.getElementById("santa-name");
+const santaNameDisplay = document.getElementById("santa-name-display");
 const wishlistInput = document.getElementById("wishlist");
 const saveProfileBtn = document.getElementById("save-profile-btn");
 const createProfileBtn = document.getElementById("create-profile-btn");
@@ -135,10 +136,29 @@ async function loadMyProfile() {
       return;
     }
 
+    const savedNameKey = "santa_name_" + currentUser.id;
+    const meta = currentUser?.user_metadata || {};
+    const metaName =
+      [meta.first_name, meta.last_name].filter(Boolean).join(" ").trim() ||
+      meta.santa_name ||
+      meta.full_name ||
+      meta.name ||
+      "";
+
     if (data) {
       hasProfile = true;
 
-      santaNameInput.value = data.santa_name || "";
+      const name =
+        data.santa_name ||
+        [data.first_name, data.last_name].filter(Boolean).join(" ").trim() ||
+        metaName;
+
+      if (name) {
+        localStorage.setItem(savedNameKey, name);
+      }
+
+      santaNameInput.value = name;
+      santaNameDisplay.textContent = name || "Имя не задано";
       wishlistInput.value = data.wishlist || "";
 
       createProfileBtn.classList.add("hidden");
@@ -149,7 +169,9 @@ async function loadMyProfile() {
     } else {
       hasProfile = false;
 
-      santaNameInput.value = "";
+      const cachedName = localStorage.getItem(savedNameKey) || metaName || "";
+      santaNameInput.value = cachedName;
+      santaNameDisplay.textContent = cachedName || "Имя не задано";
       wishlistInput.value = "";
 
       createProfileBtn.classList.remove("hidden");
@@ -168,11 +190,12 @@ async function saveProfile() {
   const wishlist = wishlistInput.value.trim();
 
   if (!santaName) {
-    profileStatus.textContent = "Введи имя для Тайного Санты.";
+    profileStatus.textContent = "Имя не найдено. Проверь регистрацию в боте.";
     return;
   }
 
   saveProfileBtn.disabled = true;
+  createProfileBtn.disabled = true;
   profileStatus.textContent = "Сохраняем...";
 
   try {
@@ -210,6 +233,7 @@ async function saveProfile() {
       profileStatus.textContent = "Заявка создана 🎄";
     }
 
+    localStorage.setItem("santa_name_" + currentUser.id, santaName);
     hasProfile = true;
 
     createProfileBtn.classList.add("hidden");
@@ -222,6 +246,7 @@ async function saveProfile() {
     profileStatus.textContent = "Ошибка сохранения. Проверь интернет.";
   } finally {
     saveProfileBtn.disabled = false;
+    createProfileBtn.disabled = false;
   }
 }
 
@@ -248,7 +273,6 @@ async function deleteProfile() {
     }
 
     hasProfile = false;
-    santaNameInput.value = "";
     wishlistInput.value = "";
 
     createProfileBtn.classList.remove("hidden");
@@ -296,12 +320,16 @@ function renderParticipants() {
     return;
   }
 
+  const myWish = wishlistInput.value.trim();
+
   participants.forEach(function (user) {
     const li = document.createElement("li");
+    const isMe = currentUser && user.user_id === currentUser.id;
 
     li.innerHTML = `
       <div>
-        <div class="name">${escapeHtml(user.santa_name)}</div>
+        <div class="name">${escapeHtml(user.santa_name)}${isMe ? " (ты)" : ""}</div>
+        ${isMe && myWish ? `<div class="my-wish-in-list">Твоё пожелание: ${escapeHtml(myWish)}</div>` : ""}
       </div>
     `;
 
@@ -330,6 +358,7 @@ async function logout() {
   currentAssignments = [];
 
   santaNameInput.value = "";
+  santaNameDisplay.textContent = "—";
   wishlistInput.value = "";
   resultBlock.classList.add("hidden");
   resultBox.innerHTML = "";
@@ -699,24 +728,55 @@ function startVisualizer() {
   draw();
 }
 
+const VIS_BARS = 64;
+const visHeights = new Array(VIS_BARS).fill(0);
+const visTargets = new Array(VIS_BARS).fill(0);
+let lastBeatTime = 0;
+
 function drawVisualizer() {
   const width = musicVisualizer.width;
   const height = musicVisualizer.height;
 
   visualizerContext.clearRect(0, 0, width, height);
 
-  const bars = 64;
-  const barWidth = width / bars;
+  const now = Date.now();
+  const gap = width < 600 ? 2 : 4;
+  const barWidth = Math.max(2, (width - gap * VIS_BARS) / VIS_BARS);
+  const center = (VIS_BARS - 1) / 2;
 
-  for (let i = 0; i < bars; i++) {
-    const value = Math.abs(Math.sin(Date.now() / 180 + i * 0.35));
-    const barHeight = value * height * 0.8;
+  if (now - lastBeatTime > 120) {
+    lastBeatTime = now;
+    for (let i = 0; i < VIS_BARS; i++) {
+      const distFromCenter = Math.abs(i - center) / center;
+      const edgeBoost = 0.28 + 0.72 * Math.pow(distFromCenter, 1.35);
 
-    const x = i * barWidth;
+      const randomHit = Math.random() > 0.3 ? Math.random() : Math.random() * 0.35;
+      visTargets[i] = randomHit * edgeBoost * height * 0.92;
+    }
+  }
+
+  const gradient = visualizerContext.createLinearGradient(0, height, 0, 0);
+  gradient.addColorStop(0, "rgba(125, 211, 252, 0.35)");
+  gradient.addColorStop(0.6, "rgba(224, 242, 254, 0.8)");
+  gradient.addColorStop(1, "rgba(255, 255, 255, 0.98)");
+
+  visualizerContext.fillStyle = gradient;
+
+  for (let i = 0; i < VIS_BARS; i++) {
+    if (visHeights[i] < visTargets[i]) {
+      visHeights[i] += (visTargets[i] - visHeights[i]) * 0.35;
+    } else {
+      visHeights[i] += (visTargets[i] - visHeights[i]) * 0.12;
+    }
+
+    const barHeight = Math.max(3, visHeights[i]);
+    const x = i * (barWidth + gap) + gap / 2;
     const y = height - barHeight;
+    const radius = Math.min(barWidth / 2, 3);
 
-    visualizerContext.fillStyle = "rgba(255, 255, 255, 0.55)";
-    visualizerContext.fillRect(x, y, barWidth - 2, barHeight);
+    visualizerContext.beginPath();
+    visualizerContext.roundRect(x, y, barWidth, barHeight, [radius, radius, 0, 0]);
+    visualizerContext.fill();
   }
 }
 
