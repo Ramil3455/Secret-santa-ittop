@@ -139,31 +139,17 @@ async function loadMyProfile() {
       hasProfile = true;
 
       santaNameInput.value = data.santa_name || "";
-      santaNameInput.readOnly = true;
-
-      const { data: wishData, error: wishError } = await santaClient
-        .from("wishes")
-        .select("wishlist")
-        .eq("user_id", currentUser.id)
-        .maybeSingle();
-
-      if (wishError) {
-        console.error(wishError);
-        wishlistInput.value = "";
-      } else {
-        wishlistInput.value = wishData?.wishlist || "";
-      }
+      wishlistInput.value = data.wishlist || "";
 
       createProfileBtn.classList.add("hidden");
       saveProfileBtn.classList.remove("hidden");
       deleteProfileBtn.classList.remove("hidden");
 
-      profileStatus.textContent = "Твоя заявка создана. Можешь изменить пожелание или удалить заявку.";
+      profileStatus.textContent = "Твоя заявка создана. Можешь изменить или удалить её.";
     } else {
       hasProfile = false;
 
       santaNameInput.value = "";
-      santaNameInput.readOnly = true;
       wishlistInput.value = "";
 
       createProfileBtn.classList.remove("hidden");
@@ -182,7 +168,7 @@ async function saveProfile() {
   const wishlist = wishlistInput.value.trim();
 
   if (!santaName) {
-    profileStatus.textContent = "Имя не заполнено. Зайди в Telegram-бота.";
+    profileStatus.textContent = "Введи имя для Тайного Санты.";
     return;
   }
 
@@ -191,44 +177,33 @@ async function saveProfile() {
 
   try {
     if (hasProfile) {
-      const { error: wishError } = await santaClient
-        .from("wishes")
-        .upsert({
-          user_id: currentUser.id,
+      const { error } = await santaClient
+        .from("participants")
+        .update({
+          santa_name: santaName,
           wishlist: wishlist
-        });
+        })
+        .eq("user_id", currentUser.id);
 
-      if (wishError) {
-        console.error(wishError);
-        profileStatus.textContent = "Ошибка сохранения: " + wishError.message;
+      if (error) {
+        console.error(error);
+        profileStatus.textContent = "Ошибка сохранения: " + error.message;
         return;
       }
 
-      profileStatus.textContent = "Пожелание сохранено 🎄";
+      profileStatus.textContent = "Изменения сохранены 🎄";
     } else {
       const { error } = await santaClient
         .from("participants")
         .insert({
           user_id: currentUser.id,
-          santa_name: santaName
+          santa_name: santaName,
+          wishlist: wishlist
         });
 
       if (error) {
         console.error(error);
         profileStatus.textContent = "Ошибка создания заявки: " + error.message;
-        return;
-      }
-
-      const { error: wishError } = await santaClient
-        .from("wishes")
-        .insert({
-          user_id: currentUser.id,
-          wishlist: wishlist
-        });
-
-      if (wishError) {
-        console.error(wishError);
-        profileStatus.textContent = "Ошибка сохранения пожелания: " + wishError.message;
         return;
       }
 
@@ -261,17 +236,6 @@ async function deleteProfile() {
   profileStatus.textContent = "Удаляем заявку...";
 
   try {
-    const { error: wishError } = await santaClient
-      .from("wishes")
-      .delete()
-      .eq("user_id", currentUser.id);
-
-    if (wishError) {
-      console.error(wishError);
-      profileStatus.textContent = "Ошибка удаления пожелания: " + wishError.message;
-      return;
-    }
-
     const { error } = await santaClient
       .from("participants")
       .delete()
@@ -314,32 +278,7 @@ async function loadParticipants() {
       return;
     }
 
-    const baseParticipants = data || [];
-
-    const { data: myWish, error: wishError } = await santaClient
-      .from("wishes")
-      .select("wishlist")
-      .eq("user_id", currentUser.id)
-      .maybeSingle();
-
-    if (wishError) {
-      console.error(wishError);
-    }
-
-    participants = baseParticipants.map(function (user) {
-      if (user.user_id === currentUser.id) {
-        return {
-          ...user,
-          wishlist: myWish?.wishlist || ""
-        };
-      }
-
-      return {
-        ...user,
-        wishlist: ""
-      };
-    });
-
+    participants = data || [];
     renderParticipants();
   } catch (error) {
     console.error(error);
@@ -360,12 +299,9 @@ function renderParticipants() {
   participants.forEach(function (user) {
     const li = document.createElement("li");
 
-    const isMine = user.user_id === currentUser.id;
-
     li.innerHTML = `
       <div>
         <div class="name">${escapeHtml(user.santa_name)}</div>
-        ${isMine ? `<div class="wish">${escapeHtml(user.wishlist || "Пожеланий нет")}</div>` : ""}
       </div>
     `;
 
@@ -439,9 +375,9 @@ async function draw() {
 
   try {
     const { data, error } = await santaClient
-      .rpc("get_all_wishes", {
-        admin_password: ADMIN_PASSWORD
-      });
+      .from("participants")
+      .select("id, user_id, santa_name, wishlist")
+      .order("created_at", { ascending: true });
 
     if (error) {
       console.error(error);
@@ -611,9 +547,6 @@ window.addEventListener("resize", resizeVisualizer);
 resizeVisualizer();
 
 let visualizerAnimation = null;
-let audioContext = null;
-let analyser = null;
-let frequencyData = null;
 
 const musicPlayBtn = document.getElementById("music-play");
 const musicPlayIcon = document.getElementById("music-play-icon");
@@ -737,8 +670,6 @@ function loadTrack(index) {
 function playMusic() {
   musicAudio.muted = false;
 
-  setupVisualizer();
-
   const playPromise = musicAudio.play();
 
   if (playPromise) {
@@ -755,37 +686,13 @@ function playMusic() {
   }
 }
 
-function setupVisualizer() {
-  if (audioContext) {
-    return;
-  }
-
-  try {
-    audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    const source = audioContext.createMediaElementSource(musicAudio);
-
-    analyser = audioContext.createAnalyser();
-    analyser.fftSize = 256;
-    analyser.smoothingTimeConstant = 0.8;
-
-    frequencyData = new Uint8Array(analyser.frequencyBinCount);
-
-    source.connect(analyser);
-    analyser.connect(audioContext.destination);
-  } catch (error) {
-    console.error(error);
-  }
-}
-
 function startVisualizer() {
-  if (!analyser || visualizerAnimation) {
+  if (visualizerAnimation) {
     return;
   }
 
   function draw() {
     visualizerAnimation = requestAnimationFrame(draw);
-
-    analyser.getByteFrequencyData(frequencyData);
     drawVisualizer();
   }
 
@@ -800,11 +707,10 @@ function drawVisualizer() {
 
   const bars = 64;
   const barWidth = width / bars;
-  const step = Math.floor(frequencyData.length / bars);
 
   for (let i = 0; i < bars; i++) {
-    const value = frequencyData[i * step] / 255;
-    const barHeight = value * height;
+    const value = Math.abs(Math.sin(Date.now() / 180 + i * 0.35));
+    const barHeight = value * height * 0.8;
 
     const x = i * barWidth;
     const y = height - barHeight;
